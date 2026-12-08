@@ -263,8 +263,11 @@ class TorobPayAPI {
 		}
 
 		if ( is_wp_error( $response ) ) {
+			// Keep torobpay_auth_missing. OAuth already stored the cURL/DNS
+			// text, and wrapping that code as 401 makes the follow-up look new.
+			$code = $response->get_error_code();
 			return new WP_Error(
-				'401',
+				'' !== (string) $code ? $code : '401',
 				sprintf(
 					/* translators: %s: underlying error message */
 					__( 'Gateway error %s', 'torobpay-for-woocommerce' ),
@@ -358,20 +361,19 @@ class TorobPayAPI {
 		return $response;
 	}
 
-	private function get_product_categories( $product_id ) {
+	/**
+	 * Resolve a product category name for the TorobPay cart payload.
+	 *
+	 * @param int $product_id Product or variation ID.
+	 * @return string|null
+	 */
+	private function get_product_category_name( $product_id ) {
 		$terms = get_the_terms( $product_id, 'product_cat' );
 
-		$commission_type = null;
-		$category_name   = null;
-
-		if ( is_wp_error( $terms ) ) {
-			return [ $commission_type, $category_name ];
-		}
-
-		if ( empty( $terms ) ) {
+		if ( empty( $terms ) || is_wp_error( $terms ) ) {
 			$product = wc_get_product( $product_id );
 			if ( ! $product ) {
-				return [ $commission_type, $category_name ];
+				return null;
 			}
 			$product_parent_id = $product->get_parent_id();
 			if ( $product_parent_id ) {
@@ -380,30 +382,24 @@ class TorobPayAPI {
 		}
 
 		if ( empty( $terms ) || is_wp_error( $terms ) ) {
-			return [ $commission_type, $category_name ];
+			return null;
 		}
 
-		$main_category       = null;
-		$term_commision_type = '';
-		$term_name           = '';
+		$main_category = null;
+		$term_name     = '';
 
 		foreach ( $terms as $term ) {
-			if ( $term->parent == 0 ) {
+			if ( 0 === (int) $term->parent ) {
 				$main_category = $term;
 			}
-			$term_commision_type = get_term_meta( $term->term_id, 'trb_commission_type', true );
-			$term_name           = $term->name;
+			$term_name = $term->name;
 		}
 
-		$main_category_commision_type = '';
-		if ( ! is_null( $main_category ) ) {
-			$main_category_commision_type = get_term_meta( $main_category->term_id, 'trb_commission_type', true );
+		if ( '' !== $term_name ) {
+			return $term_name;
 		}
 
-		$commission_type = $term_commision_type ?: $main_category_commision_type ?: '';
-		$category_name   = $term_name ?: ( $main_category ? $main_category->name : '' );
-
-		return [ $commission_type, $category_name ];
+		return $main_category ? $main_category->name : null;
 	}
 
 	/**
@@ -439,9 +435,6 @@ class TorobPayAPI {
 					'product_id' => 'instore-amount-' . $order->get_id(),
 					'page_url'   => '',
 				);
-				if ( torobpay_has_comission() ) {
-					$item_params['commissionType'] = 0;
-				}
 				$items[] = $item_params;
 				continue;
 			}
@@ -460,26 +453,18 @@ class TorobPayAPI {
 				);
 			}
 
-			list($commission_type, $category_name) = $this->get_product_categories( $product->get_id() );
-
 			$parent_id  = $product->get_parent_id();
 			$product_id = $parent_id ? $parent_id : $product->get_id();
 
-			$item_params = array(
-				"name"       => $item->get_name(),
-				"count"      => $item->get_quantity(),
-				"amount"     => torobpay_get_amount_by_currency( $item->get_subtotal() / max( 1, $item->get_quantity() ), $order_currency ),
-				"id"         => $product->get_id(),
-				"category"   => $category_name,
-				"product_id" => $product_id,
-				"page_url"   => get_permalink( $product_id ),
+			$items[] = array(
+				'name'       => $item->get_name(),
+				'count'      => $item->get_quantity(),
+				'amount'     => torobpay_get_amount_by_currency( $item->get_subtotal() / max( 1, $item->get_quantity() ), $order_currency ),
+				'id'         => $product->get_id(),
+				'category'   => $this->get_product_category_name( $product->get_id() ),
+				'product_id' => $product_id,
+				'page_url'   => get_permalink( $product_id ),
 			);
-
-			if ( torobpay_has_comission() ) {
-				$item_params['commissionType'] = $commission_type;
-			}
-
-			$items[] = $item_params;
 		}
 		$cart_list['cartItems'] = $items;
 

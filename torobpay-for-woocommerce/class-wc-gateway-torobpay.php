@@ -17,7 +17,7 @@ function torobpay_load_gateway() {
 		// woocommerce_WC_Gateway_TorobPay_settings
 		function torobpay_settings_after_save( $old_value, $new_value ) {
 			$delete_token_transient = false;
-			$keys                   = [ 'client_id', 'client_secret', 'client_username', 'client_password' ];
+			$keys                   = [ 'client_id', 'client_secret', 'client_username', 'client_password', 'base_url' ];
 
 			foreach ( $keys as $key ) {
 				$old_setting = is_array( $old_value ) && isset( $old_value[ $key ] ) ? $old_value[ $key ] : '';
@@ -322,22 +322,6 @@ function torobpay_load_gateway() {
 								esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout' ) )
 							),
 							'description' => __( 'Check this box if you want TorobPay to be the default payment gateway', 'torobpay-for-woocommerce' ),
-							'default'     => 'yes',
-							'desc_tip'    => true,
-						),
-						// Temporarily hidden commission setting
-						/*'has_comission' => array(
-							'title'   =>  __( 'Enable/disable commission type for categories', 'torobpay-for-woocommerce' ),
-							'type'    => 'checkbox',
-							'description' =>  __( 'Check this box to enable commission types', 'torobpay-for-woocommerce' ),
-							'default' => 'no',
-							'desc_tip'    => true,
-						),*/
-						'direct_payment'            => array(
-							'title'       => __( 'Redirect directly to gateway (deprecated)', 'torobpay-for-woocommerce' ),
-							'type'        => 'checkbox',
-							'label'       => __( 'Deprecated — checkout always goes directly to the gateway', 'torobpay-for-woocommerce' ),
-							'description' => __( 'This option no longer affects placing an order at checkout. Checkout always redirects to TorobPay. It only still applies on the order-pay receipt page and will be removed in a later version.', 'torobpay-for-woocommerce' ),
 							'default'     => 'yes',
 							'desc_tip'    => true,
 						),
@@ -1263,8 +1247,6 @@ function torobpay_load_gateway() {
 			}
 
 			public function process_payment_request( $order_id ) {
-				global $woocommerce;
-
 				// Prevent caching of this page
 				if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Cache plugin convention.
@@ -1277,69 +1259,23 @@ function torobpay_load_gateway() {
 
 				$this->order_id = $order_id;
 
-				/** @var WC_Order $order */
-				$order = wc_get_order( $order_id );
-
 				torobpay_debug_log( 'TorobPay: Processing payment request for order ID ' . $order_id );
 
-				$is_direct = torobpay_direct_payment();
-
-				if ( ! $is_direct ) {
-					$action = $this->author;
-					do_action( 'torobpay_gateway_payment_actions', $action );
-
-					$form = '<form action="" method="POST" class="torobpay-checkout-form" id="torobpay-checkout-form">
-						<input type="submit" name="torobpay_submit" class="button alt" id="torobpay-payment-button" value="' . esc_attr__( 'Payment', 'torobpay-for-woocommerce' ) . '"/>
-						<a class="button cancel" href="' . esc_url( wc_get_checkout_url() ) . '">' . esc_html__( 'Return', 'torobpay-for-woocommerce' ) . '</a>
-					 </form><br/>';
-
-					$form = apply_filters( 'torobpay_form', $form, $order_id, $woocommerce );
-
-					do_action( 'torobpay_gateway_before_form', $order_id, $woocommerce );
-					echo wp_kses(
-						$form,
-						array(
-							'form'  => array(
-								'action' => true,
-								'method' => true,
-								'class'  => true,
-								'id'     => true,
-							),
-							'input' => array(
-								'type'  => true,
-								'name'  => true,
-								'class' => true,
-								'id'    => true,
-								'value' => true,
-							),
-							'a'     => array(
-								'class' => true,
-								'href'  => true,
-							),
-							'br'    => array(),
-						)
-					);
-					do_action( 'torobpay_gateway_after_form', $order_id, $woocommerce );
+				// Receipt/order-pay always redirects, matching checkout.
+				$order = torobpay_get_fresh_order( $order_id );
+				if ( ! $order ) {
+					$this->set_message( 'failed', __( 'Error: order not found.', 'torobpay-for-woocommerce' ), true, wc_get_checkout_url() );
+					return;
 				}
 
-				if ( isset( $_POST['torobpay_submit'] ) || $is_direct ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Customer payment form submit after order created; order context validated above.
-
-					// Re-fetch order from DB with full cache bypass (HPOS + Redis safe)
-					$order = torobpay_get_fresh_order( $order_id );
-					if ( ! $order ) {
-						$this->set_message( 'failed', __( 'Error: order not found.', 'torobpay-for-woocommerce' ), true, wc_get_checkout_url() );
-						return;
-					}
-
-					$payment_page_url = $this->create_gateway_payment_url( $order );
-					if ( is_wp_error( $payment_page_url ) ) {
-						$this->set_message( 'failed', $payment_page_url->get_error_message(), true, wc_get_checkout_url() );
-						return;
-					}
-
-					$this->current_order = $order;
-					$this->redirect( $payment_page_url );
+				$payment_page_url = $this->create_gateway_payment_url( $order );
+				if ( is_wp_error( $payment_page_url ) ) {
+					$this->set_message( 'failed', $payment_page_url->get_error_message(), true, wc_get_checkout_url() );
+					return;
 				}
+
+				$this->current_order = $order;
+				$this->redirect( $payment_page_url );
 			}
 
 			public function process_payment_verify() {
@@ -1371,27 +1307,20 @@ function torobpay_load_gateway() {
 
 				$this->order_id = $order_id;
 
-				$received_order_key    = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
-				$expected_order_key    = (string) $order->get_order_key();
-				$expected_callback_url = add_query_arg(
-					array(
-						'wc_order' => $order_id,
-						'key'      => $expected_order_key,
-					),
-					WC()->api_request_url( strtolower( get_class( $this ) ) )
-				);
+				$received_order_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
+				$expected_order_key = (string) $order->get_order_key();
 
 				if ( isset( $_GET['wc_order'] ) && ! empty( $_GET['wc_order'] ) ) {
 					$order_key = $received_order_key;
 					if ( empty( $order_key ) || ! hash_equals( $expected_order_key, $order_key ) ) {
+						// Never log order keys: sequential order IDs make key-mismatch
+						// probes a cheap way to harvest the real key from WC logs.
 						$this->log_gateway_event(
 							'Order key mismatch detected during callback verification.',
 							array(
-								'order_id'              => $order_id,
-								'expected_order_key'    => $expected_order_key,
-								'received_order_key'    => $order_key,
-								'expected_callback_url' => $expected_callback_url,
-								'actual_callback_url'   => $actual_callback_url,
+								'order_id'            => $order_id,
+								'order_key_provided'  => '' !== $order_key,
+								'actual_callback_url' => remove_query_arg( 'key', $actual_callback_url ),
 							)
 						);
 						$this->set_message( 'failed', __( 'Invalid order key.', 'torobpay-for-woocommerce' ), true, $this->redirect_url );
@@ -1532,7 +1461,6 @@ function torobpay_load_gateway() {
 						'TorobPay verify failed and the customer will be redirected with an error.',
 						array(
 							'order_id'             => $order_id,
-							'payment_token'        => $payment_token,
 							'error_message'        => $error_msg,
 							'client_state'         => $client_state,
 							'verify_error_message' => $verify_error_message,
@@ -1825,20 +1753,65 @@ function torobpay_load_gateway() {
 			}
 
 			/**
-			 * Write structured diagnostics to WooCommerce logs (and WP debug log when enabled).
+			 * Write structured diagnostics when WP_DEBUG is enabled.
+			 *
+			 * Secrets (order keys, payment tokens, credentials) are stripped before
+			 * anything is written. Ungated logging would let sequential order-ID
+			 * probes harvest real keys from WooCommerce logs.
 			 *
 			 * @param string $message Log message
 			 * @param array  $context Additional context fields
 			 * @return void
 			 */
 			protected function log_gateway_event( $message, $context = array() ) {
-				$context = array_merge( array( 'source' => 'torobpay-gateway' ), (array) $context );
+				if ( ! ( defined( 'WP_DEBUG' ) && WP_DEBUG ) ) {
+					return;
+				}
+
+				$context = $this->scrub_gateway_log_context(
+					array_merge( array( 'source' => 'torobpay-gateway' ), (array) $context )
+				);
 
 				if ( function_exists( 'wc_get_logger' ) ) {
 					wc_get_logger()->info( $message, $context );
 				}
 
 				torobpay_debug_log( 'TorobPay: ' . $message . ' | ' . wp_json_encode( $context ) );
+			}
+
+			/**
+			 * Drop secrets and redact sensitive query args from gateway log context.
+			 *
+			 * @param array $context Log context.
+			 * @return array
+			 */
+			protected function scrub_gateway_log_context( $context ) {
+				$sensitive_keys = array(
+					'expected_order_key',
+					'received_order_key',
+					'order_key',
+					'payment_token',
+					'token',
+					'client_secret',
+					'client_password',
+					'authorization',
+					'expected_callback_url',
+				);
+
+				foreach ( $sensitive_keys as $key ) {
+					unset( $context[ $key ] );
+				}
+
+				foreach ( $context as $key => $value ) {
+					if ( ! is_string( $value ) ) {
+						continue;
+					}
+					if ( false !== stripos( (string) $key, 'url' ) || false !== strpos( $value, 'key=' ) ) {
+						$context[ $key ] = remove_query_arg( array( 'key', 'payment_token', 'token' ), $value );
+					}
+				}
+
+				return $context;
 			}
 
 			/**

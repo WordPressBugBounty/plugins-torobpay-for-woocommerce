@@ -1558,26 +1558,33 @@ msgstr "ویرایش لغو شد."
 msgid "TorobPay: Item editing was cancelled and status was restored."
 msgstr "ترب‌پی: ویرایش اقلام لغو شد، وضعیت بازگردانی شد."
 
-#: includes/fee-plugins/arvan.php:42
+#: includes/fee-plugins/arvan.php:59
 msgid "Arvan Pay"
 msgstr "آروان پی"
 
+#: includes/fee-plugins/karmozd-dargah.php:43
+msgid "ThemeFars Gateway Fee"
+msgstr "کارمزد درگاه تم‌فارس"
+
 #. translators: 1: plugin name, 2: plugin text domain / slug
-#: includes/fee-plugins/arvan.php:314 includes/fee-plugins/karmozd.php:494
+#: includes/fee-plugins/arvan.php:174 includes/fee-plugins/karmozd-dargah.php:223
+#: includes/fee-plugins/karmozd.php:494
 #: includes/fee-plugins/qestx.php:409 includes/fee-plugins/siteskill.php:257
 #: includes/fee-plugins/toroobche.php:199
 #, php-format
 msgid "Plugin \"%1$s\" (<code>%2$s</code>) is active."
 msgstr "افزونه «%1$s» (<code>%2$s</code>) فعال است."
 
-#: includes/fee-plugins/arvan.php:318 includes/fee-plugins/karmozd.php:498
+#: includes/fee-plugins/arvan.php:178 includes/fee-plugins/karmozd-dargah.php:227
+#: includes/fee-plugins/karmozd.php:498
 #: includes/fee-plugins/qestx.php:413 includes/fee-plugins/siteskill.php:261
 #: includes/fee-plugins/toroobche.php:203
 msgid ""
 "Under TorobPay terms, charging a fee on the TorobPay gateway is not allowed."
 msgstr "طبق شرایط و قوانین ترب‌پی، اعمال کارمزد روی درگاه ترب‌پی مجاز نیست."
 
-#: includes/fee-plugins/arvan.php:319 includes/fee-plugins/karmozd.php:499
+#: includes/fee-plugins/arvan.php:179 includes/fee-plugins/karmozd-dargah.php:228
+#: includes/fee-plugins/karmozd.php:499
 msgid ""
 "TorobPay automatically removes the surcharge/fee on its payment method. "
 "Discounts and fees on other gateways are not changed."
@@ -4925,8 +4932,8 @@ msgid "Bale support"
 msgstr "پشتیبان بله"
 
 #: support-page.php:68
-msgid "Direct message on Bale"
-msgstr "پیام شخصی به اکانت بله"
+msgid "Submit a ticket"
+msgstr "ثبت تیکت"
 
 #: support-page.php:72
 msgid "Join Bale channel"
@@ -4950,7 +4957,7 @@ msgstr "ورود به پنل"
 
 #: support-page.php:92
 msgid "TorobPay website"
-msgstr "صفحه ترب‌پی"
+msgstr "وبسایت ترب‌پی"
 
 #: support-page.php:93
 msgid "Official TorobPay page"

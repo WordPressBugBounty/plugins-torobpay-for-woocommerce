@@ -4,7 +4,7 @@ Tags: torobpay, ترب‌پی, woocommerce, payment gateway, installments
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.9.2
+Stable tag: 4.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,11 @@ It was removed in 4.7.2. If you had custom CSS there, copy it into your theme or
 5. WooCommerce payment settings for the TorobPay gateway.
 
 == Changelog ==
+
+= 4.9.3 =
+* Clearer TorobPay eligibility and connection error handling for merchants and shoppers.
+* Support page ticket links and Persian translations updated.
+* Minor bug fixes and maintenance.
 
 = 4.9.2 =
 * Added more compatible widget styles that work with a wider range of themes.
@@ -143,6 +148,9 @@ It was removed in 4.7.2. If you had custom CSS there, copy it into your theme or
 * First WordPress.org release. Updates now come through WordPress.org. Re-activate the plugin if the main file name changed.
 
 == Upgrade Notice ==
+
+= 4.9.3 =
+ThemeFars Gateway Fee compatibility, clearer eligibility errors, and translation updates. Upgrade recommended.
 
 = 4.9.2 =
 Product widgets update installment amounts in the browser, and variable-product pages do less work. Upgrade recommended. Purge any full-page cache after updating.

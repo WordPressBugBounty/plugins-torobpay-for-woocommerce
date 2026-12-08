@@ -5,9 +5,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * TorobPay Widget Settings Page
+ * TorobPay visual settings page.
  *
- * This file contains the admin page for configuring widget look and feel
+ * Core tabs and visibility toggles live here. Add-ons use
+ * torobpay_visual_settings_* (Slider is the reference).
  */
 
 function torobpay_widget_settings_page() {
@@ -38,6 +39,7 @@ function torobpay_widget_settings_page() {
 		}
 		update_option( 'torobpay_widget_display_hook', $selected_hook );
 		update_option( 'torobpay_widget_display_priority', isset( $_POST['widget_display_priority'] ) ? absint( wp_unslash( $_POST['widget_display_priority'] ) ) : 10 );
+		// Shell-owned: spans widget + top bar.
 		if ( function_exists( 'torobpay_save_pdp_promo_from_post' ) ) {
 			torobpay_save_pdp_promo_from_post();
 		}
@@ -113,10 +115,7 @@ function torobpay_widget_settings_page() {
 		$topbar_placement = ( isset( $_POST['topbar_placement'] ) && in_array( sanitize_key( wp_unslash( $_POST['topbar_placement'] ) ), [ 'automatic', 'manual' ], true ) ) ? sanitize_key( wp_unslash( $_POST['topbar_placement'] ) ) : 'automatic';
 		update_option( 'torobpay_topbar_placement', $topbar_placement );
 
-		/**
-		 * Let self-contained visual features (e.g. Custom CSS) persist their own
-		 * settings. Fires only after the page has verified its nonce above.
-		 */
+		/** Add-on save (e.g. Slider). Core tabs saved above. */
 		do_action( 'torobpay_visual_settings_save' );
 
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved successfully.', 'torobpay-for-woocommerce' ) . '</p></div>';
@@ -143,6 +142,7 @@ function torobpay_widget_settings_page() {
 		update_option( 'torobpay_widget_logo_animation', 'light-sweep' );
 		update_option( 'torobpay_widget_display_hook', 'woocommerce_after_add_to_cart_form' );
 		update_option( 'torobpay_widget_display_priority', 9 );
+		// Shell-owned: spans widget + top bar.
 		if ( function_exists( 'torobpay_reset_pdp_promo_settings' ) ) {
 			torobpay_reset_pdp_promo_settings();
 		}
@@ -203,7 +203,7 @@ function torobpay_widget_settings_page() {
 		update_option( 'torobpay_topbar_z_index', 9990 );
 		update_option( 'torobpay_topbar_placement', 'automatic' );
 
-		/** Let self-contained visual features reset their own settings too. */
+		/** Add-on reset (e.g. Slider). Core tabs reset above. */
 		do_action( 'torobpay_visual_settings_reset' );
 
 		echo '<div class="notice notice-info is-dismissible"><p>' . esc_html__( 'Settings were restored to defaults.', 'torobpay-for-woocommerce' ) . '</p></div>';
@@ -534,10 +534,8 @@ function torobpay_widget_settings_page() {
 					'label' => __( 'TorobPay special discount', 'torobpay-for-woocommerce' ),
 				),
 			);
-			/**
-			 * Self-contained visual features can register extra sections here.
-			 * Each item: [ 'id' => slug, 'icon' => dashicon-class, 'label' => text ].
-			 */
+			/** Add-on tabs: [ 'id' => slug, 'icon' => dashicon, 'label' => text ]. */
+
 			$torobpay_extra_tabs = apply_filters( 'torobpay_visual_settings_tabs', array() );
 			foreach ( (array) $torobpay_extra_tabs as $torobpay_tab ) {
 				if ( empty( $torobpay_tab['id'] ) ) {
@@ -1801,11 +1799,7 @@ function torobpay_widget_settings_page() {
 			<!-- End Special Discount Tab -->
 
 			<?php
-			/**
-			 * Self-contained visual features render their tab panel here. Each panel
-			 * must be a <div id="{tab-id}" class="tab-content">…</div> matching the
-			 * id registered through the torobpay_visual_settings_tabs filter.
-			 */
+			/** Add-on panels: <div id="{tab-id}" class="tab-content"> matching tabs filter. */
 			do_action( 'torobpay_visual_settings_tab_content' );
 			?>
 

@@ -204,9 +204,10 @@ function torobpay_blocked_fee_removal_is_paused() {
  * Strip unauthorized TorobPay gateway fees after third-party fee plugins run.
  *
  * Toroobche adds fees on `woocommerce_cart_calculate_fees` (default priority).
- * SiteSkill Pay Discount, Karmozd Pay, and Arvan Pay add them at priority 20.
- * QestX adds them at priority 30, including rule-engine add_fee rows. We run
- * later and remove only positive surcharge lines when TorobPay is selected —
+ * SiteSkill Pay Discount and Karmozd Pay add them at priority 20.
+ * Karmozd's enforce_stealth_gateway_fees() can put its line back at 101, so
+ * the same strip runs again at 110. QestX adds fees at priority 30. We run
+ * later and remove only positive surcharge lines when TorobPay is selected,
  * without touching those plugins’ options or activation state.
  *
  * Removal waits while a price-parity probe is reading totals. Stripping during

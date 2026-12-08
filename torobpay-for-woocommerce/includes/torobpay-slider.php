@@ -14,11 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     a predefined text position, an optional background image and a branded
  *     background preset (so every slide stays on-brand).
  *
- * The feature is fully self-contained: it plugs into the shared TorobPay visual
- * settings page through the `torobpay_visual_settings_*` extension hooks (the
- * same pattern as other visual modules), owns its own option
- * namespace, registers its own admin tab, and renders + enqueues its own
- * front-end assets — without bloating includes/widget-settings-page.php.
+ * Self-contained add-on: registers via torobpay_visual_settings_* hooks
+ * (tab, save, reset, assets). Core visual tabs stay in the settings shell.
  *
  * Placement      : one or more WooCommerce/WP action hooks (or custom hook names),
  *                  each with its own display settings, plus the [torobpay_slider]

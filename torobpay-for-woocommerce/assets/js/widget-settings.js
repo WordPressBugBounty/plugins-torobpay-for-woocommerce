@@ -29,6 +29,19 @@ function dismissVisualSettingsLoader() {
 }
 
 /**
+ * Run callback when the document is ready (handles late-enqueued scripts).
+ *
+ * @param {function(): void} callback
+ */
+function runWhenDomReady(callback) {
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', callback);
+	} else {
+		callback();
+	}
+}
+
+/**
  * Horizontal tab overflow for the slider display-location bar.
  * Keeps tabs on one row and moves extras into a menu.
  *
@@ -281,7 +294,7 @@ function initSettingsTabOverflow(tabBar, activateTab) {
 	return layoutTabs;
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+runWhenDomReady(function() {
 	const tabWrapper = document.querySelector('.torobpay-visual-settings-nav-list');
 	const tabContents = document.querySelectorAll('.torobpay-visual-settings-main > .tab-content');
 
@@ -1308,8 +1321,9 @@ function initGreenColorControls() {
 }
 
 // Add event listeners for live preview
-document.addEventListener('DOMContentLoaded', function() {
-	initGreenColorControls();
+runWhenDomReady(function() {
+	try {
+		initGreenColorControls();
 
 	const widgetInputs = [
 		'widget_background_color',
@@ -1375,14 +1389,16 @@ document.addEventListener('DOMContentLoaded', function() {
 		}
 	});
 
-	// Initial preview update
-	updateWidgetPreview();
-	updateBadgePreview();
-	updateMarqueePreview();
+		// Initial preview update
+		updateWidgetPreview();
+		updateBadgePreview();
+		updateMarqueePreview();
+	} catch (e) {
+		// Previews are optional; the settings UI must still become usable.
+	}
 
-	// Live-save display toggles via AJAX
+	// Live-save display toggles via AJAX (not tied to preview success).
 	initDisplayToggles();
-
 	dismissVisualSettingsLoader();
 });
 

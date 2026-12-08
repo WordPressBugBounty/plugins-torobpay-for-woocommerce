@@ -490,17 +490,6 @@ function torobpay_is_torobpay_payment_method( $method ) {
 	return in_array( (string) $method, array( 'WC_Gateway_TorobPay', 'torobpay' ), true );
 }
 
-/**
- * Whether the receipt/order-pay page should auto-redirect to TorobPay.
- *
- * Deprecated for checkout: process_payment() always requests a gateway URL.
- * This flag still controls the leftover woocommerce_receipt_* Pay button.
- */
-function torobpay_direct_payment() {
-	$torobpay_settings = torobpay_get_settings();
-	return is_array( $torobpay_settings ) && isset( $torobpay_settings['direct_payment'] ) && $torobpay_settings['direct_payment'] === 'yes';
-}
-
 function torobpay_woo_active_notice() {
 	$install_url = admin_url( 'plugin-install.php?s=woocommerce&tab=search&type=term' );
 	echo '<div class="notice notice-error is-dismissible">';

@@ -54,10 +54,6 @@ function torobpay_get_amount_by_currency( $amount, $currency = null ) {
 	return (int) ceil( $amount );
 }
 
-function torobpay_has_comission() {
-	return false;
-}
-
 function torobpay_get_settings( $refresh = false ) {
 	static $settings = null;
 	if ( $refresh ) {

@@ -223,8 +223,12 @@ function torobpay_resolve_eligibility( $amount, $currency = null ) {
 		$api_response = ( new TorobPayAPI() )->is_merchant_eligible( $final_amount );
 	}
 
-	// Error handling.
+	// Error handling. A cached bearer token skips OAuth, so this is often
+	// the only request that hits a changed or unreachable host.
 	if ( is_wp_error( $api_response ) ) {
+		if ( torobpay_should_record_eligibility_connection_error( $api_response ) ) {
+			torobpay_record_connection_error( $api_response->get_error_message() );
+		}
 		$result = [
 			'eligible'         => false,
 			'title'            => '',
@@ -261,6 +265,71 @@ function torobpay_resolve_eligibility( $amount, $currency = null ) {
 }
 
 /**
+ * Whether this eligibility failure should be stored as a connection error.
+ *
+ * torobpay_auth_missing means OAuth already stored the transport or credential
+ * text. Recording the translated follow-up would replace that text.
+ *
+ * @param mixed $error WP_Error from is_merchant_eligible().
+ * @return bool
+ */
+function torobpay_should_record_eligibility_connection_error( $error ) {
+	if ( is_object( $error ) && is_callable( array( $error, 'get_error_code' ) ) ) {
+		return 'torobpay_auth_missing' !== (string) $error->get_error_code();
+	}
+
+	return true;
+}
+
+/**
+ * Store a transport failure for the merchant auth notice.
+ *
+ * Credential and missing-field errors stay as they are. Repeating the same
+ * connection message does not rewrite the option on every checkout load.
+ *
+ * @param string $message Error text from the failed request.
+ * @return void
+ */
+function torobpay_record_connection_error( $message ) {
+	$message  = trim( (string) $message );
+	$existing = get_option( 'torobpay_auth_error' );
+
+	if ( is_array( $existing ) && isset( $existing['type'] ) && in_array( $existing['type'], array( 'api_error', 'missing_credentials' ), true ) ) {
+		return;
+	}
+
+	if ( '' === $message ) {
+		$message = __( 'Error connecting to TorobPay. Please check the settings.', 'torobpay-for-woocommerce' );
+	}
+
+	$existing_message = ( is_array( $existing ) && isset( $existing['message'] ) ) ? (string) $existing['message'] : '';
+	if ( is_array( $existing ) && isset( $existing['type'] ) && 'wp_error' === $existing['type'] && $existing_message === $message ) {
+		return;
+	}
+
+	update_option(
+		'torobpay_auth_error',
+		array(
+			'type'      => 'wp_error',
+			'message'   => $message,
+			'timestamp' => time(),
+		)
+	);
+}
+
+/**
+ * Drop a stored connection failure after TorobPay answers again.
+ *
+ * @return void
+ */
+function torobpay_clear_connection_error() {
+	$existing = get_option( 'torobpay_auth_error' );
+	if ( is_array( $existing ) && isset( $existing['type'] ) && 'wp_error' === $existing['type'] ) {
+		delete_option( 'torobpay_auth_error' );
+	}
+}
+
+/**
  * Persist a merchant-level eligibility failure, or clear one the response has
  * actually ruled out.
  *
@@ -280,6 +349,9 @@ function torobpay_record_eligibility_api_error( $api_response ) {
 	if ( ! is_array( $api_response ) ) {
 		return;
 	}
+
+	// Any decoded body means the host answered, so a stored cURL/DNS notice is stale.
+	torobpay_clear_connection_error();
 
 	if ( ! empty( $api_response['successful'] ) ) {
 		torobpay_clear_eligibility_api_error();

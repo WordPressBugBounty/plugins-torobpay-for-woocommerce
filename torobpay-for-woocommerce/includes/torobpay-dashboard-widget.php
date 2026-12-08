@@ -262,7 +262,7 @@ function torobpay_dashboard_widget_content() {
 							alt="TorobPay"
 							onerror="this.style.display='none'">
 						<p>
-							<strong><span class="dashicons dashicons-megaphone" aria-hidden="true"></span><?php esc_html_e( 'Join TorobPay campaign', 'torobpay-for-woocommerce' ); ?></strong><br>
+							<strong><?php esc_html_e( 'Join TorobPay campaign', 'torobpay-for-woocommerce' ); ?></strong><br>
 							<?php esc_html_e( 'TorobPay sends SMS to customers who are eligible to receive credit. TorobPay covers the cost of these messages.', 'torobpay-for-woocommerce' ); ?>
 						</p>
 					</div>
@@ -309,7 +309,7 @@ function torobpay_dashboard_widget_content() {
 							alt="TorobPay"
 							onerror="this.style.display='none'">
 						<p>
-							<strong><span class="dashicons dashicons-images-alt2" aria-hidden="true"></span><?php esc_html_e( 'TorobPay promo slider', 'torobpay-for-woocommerce' ); ?></strong><br>
+							<strong><?php esc_html_e( 'TorobPay promo slider', 'torobpay-for-woocommerce' ); ?></strong><br>
 							<?php esc_html_e( 'Promo slider to inform shoppers about installment purchases; the TorobPay slide and your custom slides can appear in several store locations (via hook selection) or anywhere via shortcode.', 'torobpay-for-woocommerce' ); ?>
 							<?php esc_html_e( 'You can also embed one or more slides in other slider plugins such as Revolution Slider via shortcode.', 'torobpay-for-woocommerce' ); ?>
 						</p>
@@ -424,8 +424,11 @@ function torobpay_dashboard_widget_content() {
 						aria-hidden="true">
 
 					<div class="torobpay-dw-intro">
+						<img src="<?php echo esc_url( $plugin_url . 'assets/images/logo_favicon.svg' ); ?>"
+							alt="TorobPay"
+							onerror="this.style.display='none'">
 						<p>
-							<strong><span class="dashicons dashicons-update" aria-hidden="true"></span><?php esc_html_e( 'Edit order items', 'torobpay-for-woocommerce' ); ?></strong><br>
+							<strong><?php esc_html_e( 'Edit order items', 'torobpay-for-woocommerce' ); ?></strong><br>
 							<?php esc_html_e( 'You can now edit installment order items directly from the dashboard.', 'torobpay-for-woocommerce' ); ?>
 							<?php esc_html_e( 'Change quantities, prices, and products and sync automatically with TorobPay.', 'torobpay-for-woocommerce' ); ?>
 						</p>

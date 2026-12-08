@@ -45,7 +45,7 @@ function torobpay_support_print_dashicon( $icon, $extra_class = '' ) {
 function torobpay_support_page() {
 
 	// Default support contact information
-	$support_bale         = 'https://ble.ir/torobpay_merchant';
+	$support_bale         = 'https://panel.torob.com/t/wizard?shop_type=online&steps=torobpay';
 	$support_bale_channel = 'https://ble.ir/join/BX9VsfA1bz';
 	$panel_url            = 'https://panel.torobpay.com/s';
 	$torobpay_website     = 'https://torobpay.com';
@@ -65,7 +65,7 @@ function torobpay_support_page() {
 					<div class="trb-support-actions">
 						<a href="<?php echo esc_url( $support_bale ); ?>" target="_blank" rel="noopener noreferrer" class="trb-support-btn trb-support-btn--primary">
 							<?php torobpay_support_print_dashicon( 'format-chat' ); ?>
-							<?php esc_html_e( 'Direct message on Bale', 'torobpay-for-woocommerce' ); ?>
+							<?php esc_html_e( 'Submit a ticket', 'torobpay-for-woocommerce' ); ?>
 						</a>
 						<a href="<?php echo esc_url( $support_bale_channel ); ?>" target="_blank" rel="noopener noreferrer" class="trb-support-btn">
 							<?php torobpay_support_print_dashicon( 'megaphone' ); ?>
